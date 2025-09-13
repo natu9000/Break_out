@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>シンプル ブロック崩し</title>
+  <style>
+    canvas { background: black; display: block; margin: auto; }
+  </style>
+</head>
+<body>
+<canvas id="game" width="480" height="640"></canvas>
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+// パドル
+const paddleWidth = 80, paddleHeight = 15;
+let paddleX = (canvas.width - paddleWidth) / 2;
+
+// ボール
+let ballX = canvas.width / 2, ballY = canvas.height - 60;
+let ballDX = 3, ballDY = -3;
+const ballRadius = 8;
+
+// ブロック
+const blockRowCount = 5, blockColCount = 8;
+const blockWidth = 50, blockHeight = 20;
+const blockPadding = 10, blockOffsetTop = 50, blockOffsetLeft = 35;
+let blocks = [];
+for (let c = 0; c < blockColCount; c++) {
+  blocks[c] = [];
+  for (let r = 0; r < blockRowCount; r++) {
+    blocks[c][r] = { x: 0, y: 0, alive: true };
+  }
+}
+
+// キー操作
+let rightPressed = false, leftPressed = false;
+document.addEventListener("keydown", e => {
+  if (e.key === "Right" || e.key === "ArrowRight") rightPressed = true;
+  if (e.key === "Left" || e.key === "ArrowLeft") leftPressed = true;
+});
+document.addEventListener("keyup", e => {
+  if (e.key === "Right" || e.key === "ArrowRight") rightPressed = false;
+  if (e.key === "Left" || e.key === "ArrowLeft") leftPressed = false;
+});
+
+// 描画関数
+function drawBall() {
+  ctx.beginPath();
+  ctx.arc(ballX, ballY, ballRadius, 0, Math.PI*2);
+  ctx.fillStyle = "white";
+  ctx.fill();
+  ctx.closePath();
+}
+function drawPaddle() {
+  ctx.fillStyle = "white";
+  ctx.fillRect(paddleX, canvas.height - paddleHeight - 10, paddleWidth, paddleHeight);
+}
+function drawBlocks() {
+  for (let c = 0; c < blockColCount; c++) {
+    for (let r = 0; r < blockRowCount; r++) {
+      if (blocks[c][r].alive) {
+        const blockX = c * (blockWidth + blockPadding) + blockOffsetLeft;
+        const blockY = r * (blockHeight + blockPadding) + blockOffsetTop;
+        blocks[c][r].x = blockX;
+        blocks[c][r].y = blockY;
+        ctx.fillStyle = "skyblue";
+        ctx.fillRect(blockX, blockY, blockWidth, blockHeight);
+      }
+    }
+  }
+}
+
+// 衝突判定
+function collisionDetection() {
+  for (let c = 0; c < blockColCount; c++) {
+    for (let r = 0; r < blockRowCount; r++) {
+      let b = blocks[c][r];
+      if (b.alive) {
+        if (ballX > b.x && ballX < b.x + blockWidth &&
+            ballY > b.y && ballY < b.y + blockHeight) {
+          ballDY = -ballDY;
+          b.alive = false;
+        }
+      }
+    }
+  }
+}
+
+// メインループ
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  drawBall();
+  drawPaddle();
+  drawBlocks();
+  collisionDetection();
+
+  // 壁跳ね返り
+  if (ballX + ballDX > canvas.width - ballRadius || ballX + ballDX < ballRadius) {
+    ballDX = -ballDX;
+  }
+  if (ballY + ballDY < ballRadius) {
+    ballDY = -ballDY;
+  } else if (ballY + ballDY > canvas.height - ballRadius - paddleHeight - 10) {
+    if (ballX > paddleX && ballX < paddleX + paddleWidth) {
+      ballDY = -ballDY;
+    } else if (ballY + ballDY > canvas.height) {
+      alert("GAME OVER");
+      document.location.reload();
+    }
+  }
+
+  // ボール移動
+  ballX += ballDX;
+  ballY += ballDY;
+
+  // パドル移動
+  if (rightPressed && paddleX < canvas.width - paddleWidth) paddleX += 5;
+  if (leftPressed && paddleX > 0) paddleX -= 5;
+
+  // クリア判定
+  if (blocks.flat().every(b => !b.alive)) {
+    alert("CLEAR!");
+    document.location.reload();
+  }
+
+  requestAnimationFrame(draw);
+}
+
+draw();
+</script>
+</body>
+</html>
